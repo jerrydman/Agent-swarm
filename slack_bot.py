@@ -45,6 +45,13 @@ slack_client = WebClient(token=os.environ["SLACK_BOT_TOKEN"])
 SIGNING_SECRET = os.environ["SLACK_SIGNING_SECRET"]
 
 
+@app.route("/healthz", methods=["GET"])
+def healthz():
+    """Unauthenticated liveness check for the ALB target group -- no Slack
+    signature to verify here, and nothing sensitive to leak."""
+    return jsonify({"status": "ok"})
+
+
 def verify_slack_request(req) -> bool:
     """Checks Slack's request signature so random callers can't trigger the swarm."""
     timestamp = req.headers.get("X-Slack-Request-Timestamp", "")

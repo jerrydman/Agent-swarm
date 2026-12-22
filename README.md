@@ -26,6 +26,10 @@ answers, showing the work is part of the point.
   findings back → repeat until done or out of turns.
 - **doc_tools.py** — reusable, sandboxed search/read tool pair for any local
   directory of docs (can't read or write outside its configured root).
+- **pdf_tools.py** — a knowledge source that's a PDF on an internal website
+  (e.g. the actual security standards doc) rather than a repo file: fetched
+  by URL, text extracted per page, cached in memory, searched/read by page
+  number instead of file path.
 - **confluence_tools.py** — read-only Confluence search (CQL) + page read.
 - **aws_readonly_tools.py** — read-only *live* AWS access via an assumed
   IAM role, with a tool-side allowlist restricting calls to
@@ -94,13 +98,21 @@ Point your Slack app's slash command request URLs at
 `POST /slack/swarm-check`, `/slack/ask-swarm`, `/slack/ask-team` on wherever
 this runs.
 
+### Running it in ECS
+
+Terraform for deploying `slack_bot.py` as a Fargate service behind an
+internet-facing ALB (so Slack can reach it over HTTPS) is in
+[`deploy/ecs/`](deploy/ecs/) — includes the ECR repo, IAM roles, Secrets
+Manager entries, and an optional EFS volume for the doc directories. See
+that directory's own README for the full apply walkthrough.
+
 ## Configuration (env vars)
 
 | Var | Used by | Notes |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | everything | required |
 | `SWARM_REPO_ROOT` / `SWARM_PROPOSALS_DIR` | `work_tools.py`, `infra_orchestrator.py` | sandboxed read + proposal-write root |
-| `SWARM_STANDARDS_DIR` | `qa_work_tools.py` | security standards docs |
+| `SECURITY_STANDARDS_PDF_URL` / `INTERNAL_DOCS_AUTH_TOKEN` | `pdf_tools.py` via `qa_work_tools.py` | security standards doc -- a PDF on an internal site, fetched by URL (auth token optional, bearer-token style) |
 | `SWARM_MODULES_DIR` | `qa_work_tools.py` | Terraform module library |
 | `SWARM_RUNBOOKS_DIR` | `qa_work_tools.py` | runbooks/wiki export |
 | `SWARM_SKILLS_DIR` | `qa_work_tools.py` | your Claude Code skill markdown files |

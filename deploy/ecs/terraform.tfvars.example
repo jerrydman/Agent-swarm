@@ -1,0 +1,27 @@
+aws_region = "us-east-1"
+name       = "agent-swarm"
+
+vpc_id             = "vpc-xxxxxxxx"
+private_subnet_ids = ["subnet-aaaa", "subnet-bbbb"]
+public_subnet_ids  = ["subnet-cccc", "subnet-dddd"]
+
+acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+image_tag     = "latest"
+desired_count = 1
+
+# ARN of the pre-existing read-only role from aws_readonly_tools.py's
+# AWS_READONLY_ROLE_ARN. Its own trust policy must allow this module's
+# task role (see the task_role_arn output) as a principal. Leave blank
+# to skip wiring this up for now.
+aws_readonly_role_arn = ""
+
+app_env = {
+  SWARM_STANDARDS_DIR = "/data/standards"
+  SWARM_MODULES_DIR   = "/data/modules"
+  SWARM_RUNBOOKS_DIR  = "/data/runbooks"
+  SWARM_SKILLS_DIR    = "/data/skills"
+  AWS_REGION          = "us-east-1"
+  # CONFLUENCE_BASE_URL  = "https://yourco.atlassian.net/wiki"
+  # CONFLUENCE_SPACE_KEY = "ENG"
+}
