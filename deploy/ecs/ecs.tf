@@ -13,8 +13,14 @@ resource "aws_cloudwatch_log_group" "app" {
 }
 
 locals {
-  # Non-secret env vars (from var.app_env) in ECS container-definition shape.
-  plain_env = [for k, v in var.app_env : { name = k, value = v }]
+  # DOCS_S3_BUCKET is set automatically when the bucket exists, so there's
+  # no separate manual step to keep it in sync with the bucket's real name.
+  # Anything explicitly set in var.app_env still wins (merge order below).
+  auto_env  = var.use_s3_docs ? { DOCS_S3_BUCKET = aws_s3_bucket.docs[0].bucket } : {}
+  merged_env = merge(local.auto_env, var.app_env)
+
+  # Non-secret env vars in ECS container-definition shape.
+  plain_env = [for k, v in local.merged_env : { name = k, value = v }]
 
   # Secrets: each Secrets Manager entry surfaces as an env var of the same
   # logical name (e.g. the secret "agent-swarm/ANTHROPIC_API_KEY" becomes the

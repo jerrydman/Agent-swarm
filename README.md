@@ -26,10 +26,16 @@ answers, showing the work is part of the point.
   findings back → repeat until done or out of turns.
 - **doc_tools.py** — reusable, sandboxed search/read tool pair for any local
   directory of docs (can't read or write outside its configured root).
-- **pdf_tools.py** — a knowledge source that's a PDF on an internal website
-  (e.g. the actual security standards doc) rather than a repo file: fetched
-  by URL, text extracted per page, cached in memory, searched/read by page
-  number instead of file path.
+- **pdf_tools.py** — a knowledge source that's a PDF (e.g. the security
+  standards doc), from either an HTTP(S) URL or a local path -- text
+  extracted per page, cached in memory, searched/read by page number
+  instead of file path. The local-path option is what lets this sidestep an
+  internal site's SSO entirely: sync the PDF somewhere this process can
+  just read (see `sync_docs.py` below) instead of authenticating at runtime.
+- **sync_docs.py** / **entrypoint.sh** — pulls doc files down from S3 into
+  `/data` once at container start, so the tools above see plain local files
+  with no runtime auth. Update docs by uploading to S3 and redeploying
+  (`--force-new-deployment`), not by rebuilding the image.
 - **confluence_tools.py** — read-only Confluence search (CQL) + page read.
 - **aws_readonly_tools.py** — read-only *live* AWS access via an assumed
   IAM role, with a tool-side allowlist restricting calls to

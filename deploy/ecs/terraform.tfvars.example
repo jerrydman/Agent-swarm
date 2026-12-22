@@ -16,12 +16,16 @@ desired_count = 1
 # to skip wiring this up for now.
 aws_readonly_role_arn = ""
 
+# use_s3_docs defaults to true: a bucket is created, its name is wired into
+# DOCS_S3_BUCKET automatically, and sync_docs.py pulls everything under it
+# into /data at container start. Upload under these prefixes to match the
+# paths below (e.g. s3://<bucket>/standards/security-standards.pdf).
 app_env = {
-  SWARM_STANDARDS_DIR = "/data/standards"
-  SWARM_MODULES_DIR   = "/data/modules"
-  SWARM_RUNBOOKS_DIR  = "/data/runbooks"
-  SWARM_SKILLS_DIR    = "/data/skills"
-  AWS_REGION          = "us-east-1"
+  SECURITY_STANDARDS_PDF_URL = "/data/standards/security-standards.pdf"
+  SWARM_MODULES_DIR          = "/data/modules"
+  SWARM_RUNBOOKS_DIR         = "/data/runbooks"
+  SWARM_SKILLS_DIR           = "/data/skills"
+  AWS_REGION                 = "us-east-1"
   # CONFLUENCE_BASE_URL  = "https://yourco.atlassian.net/wiki"
   # CONFLUENCE_SPACE_KEY = "ENG"
 }

@@ -23,6 +23,11 @@ output "efs_file_system_id" {
   value       = var.use_efs_docs ? aws_efs_file_system.docs[0].id : null
 }
 
+output "docs_s3_bucket" {
+  description = "Upload your standards PDF, Terraform modules, runbooks, and skills here (matching the paths SWARM_*_DIR / SECURITY_STANDARDS_PDF_URL expect under /data), then redeploy to sync them in. Null if use_s3_docs = false."
+  value       = var.use_s3_docs ? aws_s3_bucket.docs[0].bucket : null
+}
+
 output "cluster_name" {
   value = aws_ecs_cluster.app.name
 }

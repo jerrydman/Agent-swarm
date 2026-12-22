@@ -16,9 +16,15 @@ HTTPS.
 - Secrets Manager entries for `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`,
   `SLACK_SIGNING_SECRET` (created empty -- you populate the real values,
   see below)
-- Optionally, an EFS volume mounted at `/data` in the container, for the
-  doc directories (`SWARM_STANDARDS_DIR` etc.) to live in independently of
-  the image
+- An S3 bucket (`use_s3_docs = true`, the default) that `sync_docs.py` pulls
+  into `/data` at container start -- this is the easiest way to get doc
+  content (the security standards PDF, Terraform modules, runbooks, skills)
+  into the container without it needing to authenticate to anything at
+  runtime: you upload to S3, redeploy, done.
+- Optionally, an EFS volume also mounted at `/data` (`use_efs_docs = true`,
+  also the default) -- the two compose: S3 is what you update, EFS just
+  means the synced files persist across task restarts instead of being
+  re-pulled every time. Either one alone is also fine (see Notes below).
 
 This module expects an **existing VPC** (with private subnets that have NAT
 egress, and public subnets for the ALB) -- it doesn't create one.
@@ -62,14 +68,33 @@ egress, and public subnets for the ALB) -- it doesn't create one.
    Then force a new deployment so the running tasks pick up the real
    values: `aws ecs update-service --cluster agent-swarm --service agent-swarm --force-new-deployment`.
 
-4. **If using EFS for docs** (`use_efs_docs = true`, the default): mount
-   the file system from `terraform output efs_file_system_id` somewhere you
-   can write to it (a one-off EC2 instance, a Cloud9 box, or a small sync
-   job), and populate `standards/`, `modules/`, `runbooks/`, `skills/`
-   subdirectories to match wherever `app_env` points `SWARM_STANDARDS_DIR`
-   etc. If you'd rather not run EFS, set `use_efs_docs = false` and `COPY`
-   the docs into the image in the `Dockerfile` instead (simpler, but needs
-   a rebuild when docs change).
+4. **Populate the docs** (standards PDF, Terraform modules, runbooks, skills).
+   Default/recommended path -- S3:
+
+   ```bash
+   BUCKET=$(terraform output -raw docs_s3_bucket)
+   aws s3 cp security-standards.pdf s3://$BUCKET/standards/security-standards.pdf
+   aws s3 sync ./modules/  s3://$BUCKET/modules/
+   aws s3 sync ./runbooks/ s3://$BUCKET/runbooks/
+   aws s3 sync ./skills/   s3://$BUCKET/skills/
+   aws ecs update-service --cluster agent-swarm --service agent-swarm --force-new-deployment
+   ```
+
+   The redeploy re-runs `sync_docs.py`, which pulls everything under the
+   bucket into `/data`. **To update docs later** (e.g. monthly, when the
+   standards doc changes): re-upload to S3, then run that same
+   `update-service --force-new-deployment` command -- no image rebuild
+   needed. Point `app_env`'s `SECURITY_STANDARDS_PDF_URL` /
+   `SWARM_MODULES_DIR` / etc. (in `terraform.tfvars`) at the matching
+   `/data/...` paths, matching the S3 key prefixes you used.
+
+   Alternatives, if you'd rather not use S3:
+   - **EFS directly**: mount the file system from
+     `terraform output efs_file_system_id` somewhere you can write to it
+     (a jump host, a Cloud9 box) and skip `sync_docs.py` (`use_s3_docs = false`).
+   - **Bake into the image**: `COPY` the docs into the image in the
+     `Dockerfile` instead, and set `use_s3_docs = false`, `use_efs_docs = false`.
+     Simplest, but needs a rebuild + push whenever a doc changes.
 
 5. **If wiring in the read-only AWS role** (`aws_readonly_tools.py`): set
    `aws_readonly_role_arn` in `terraform.tfvars`, then add this module's
